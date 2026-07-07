@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Tests hit the real linked Supabase project (see src/data/__tests__) — there's
+# no separate ephemeral test database. These repo secrets must be set under
+# Settings → Secrets and variables → Actions before this workflow can pass:
+# NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+# SUPABASE_SERVICE_ROLE_KEY (same values as .env.local), and — for the
+# preflight step on pushes to main only — SUPABASE_ACCESS_TOKEN (a personal
+# access token from supabase.com/dashboard/account/tokens, used to link and
+# check migration status).
+env:
+  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+  ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+  CRON_SECRET: ${{ secrets.CRON_SECRET }}
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      # Only gate actual deploys (pushes to main), not every PR — a feature
+      # branch legitimately may have migrations not yet pushed to remote.
+      - name: Preflight
+        if: github.event_name == 'push'
+        run: npm run preflight
