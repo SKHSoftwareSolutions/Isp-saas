@@ -392,6 +392,8 @@ export type Database = {
           plan: string | null
           send_payment_thankyou: boolean
           slug: string
+          suspended: boolean
+          suspended_reason: string | null
           trial_ends_at: string
           upgraded_at: string | null
           whatsapp_number: string | null
@@ -416,6 +418,8 @@ export type Database = {
           plan?: string | null
           send_payment_thankyou?: boolean
           slug: string
+          suspended?: boolean
+          suspended_reason?: string | null
           trial_ends_at: string
           upgraded_at?: string | null
           whatsapp_number?: string | null
@@ -440,6 +444,8 @@ export type Database = {
           plan?: string | null
           send_payment_thankyou?: boolean
           slug?: string
+          suspended?: boolean
+          suspended_reason?: string | null
           trial_ends_at?: string
           upgraded_at?: string | null
           whatsapp_number?: string | null
@@ -754,6 +760,48 @@ export type Database = {
           },
           {
             foreignKeyName: "routers_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "public_isp_pages"
+            referencedColumns: ["org_id"]
+          },
+        ]
+      }
+      superadmin_audit_log: {
+        Row: {
+          action: string
+          admin_email: string
+          created_at: string
+          detail: string | null
+          id: number
+          org_id: string | null
+        }
+        Insert: {
+          action: string
+          admin_email: string
+          created_at?: string
+          detail?: string | null
+          id?: never
+          org_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_email?: string
+          created_at?: string
+          detail?: string | null
+          id?: never
+          org_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "superadmin_audit_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "superadmin_audit_log_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "public_isp_pages"

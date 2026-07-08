@@ -22,6 +22,8 @@ export type SessionOrgContext = {
     phone: string;
     trial_ends_at: string;
     plan: string | null;
+    suspended: boolean;
+    suspended_reason: string | null;
   };
   planStatus: PlanStatus;
   trialDaysRemaining: number | null;
@@ -56,7 +58,7 @@ export async function getSessionOrgContext(): Promise<SessionOrgContext | null> 
     const admin = createAdminClient();
     const { data: org } = await admin
       .from("organizations")
-      .select("id, name, slug, city, phone, trial_ends_at, plan")
+      .select("id, name, slug, city, phone, trial_ends_at, plan, suspended, suspended_reason")
       .eq("id", impersonateOrgId)
       .maybeSingle();
 
@@ -81,7 +83,7 @@ export async function getSessionOrgContext(): Promise<SessionOrgContext | null> 
 
   const { data: membership } = await supabase
     .from("org_members")
-    .select("org_id, role, organizations(id, name, slug, city, phone, trial_ends_at, plan)")
+    .select("org_id, role, organizations(id, name, slug, city, phone, trial_ends_at, plan, suspended, suspended_reason)")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();
@@ -128,7 +130,12 @@ export async function requireUser() {
  */
 export async function requireSessionOrgContext(): Promise<SessionOrgContext> {
   const ctx = await getSessionOrgContext();
-  if (ctx) return ctx;
+  if (ctx) {
+    // A superadmin impersonating a suspended org still needs to see it (that's
+    // the whole point of impersonation-for-support) — only block real members.
+    if (ctx.org.suspended && !ctx.impersonating) redirect("/suspended");
+    return ctx;
+  }
 
   const user = await getAuthUser();
   if (user) redirect("/onboarding");
